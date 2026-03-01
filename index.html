@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🃏 扑克助手 - 天才 GK</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 100%);
+      min-height: 100vh;
+      padding: 15px;
+      color: #fff;
+    }
+    .header {
+      text-align: center;
+      padding: 15px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+    .header h1 { font-size: 20px; margin-bottom: 5px; }
+    .header p { font-size: 12px; opacity: 0.8; }
+    
+    .card-section {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    .section-title {
+      font-size: 14px;
+      margin-bottom: 10px;
+      opacity: 0.9;
+    }
+    
+    .card-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    .card-slot {
+      width: 50px;
+      height: 70px;
+      border: 2px dashed rgba(255,255,255,0.5);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      background: rgba(255,255,255,0.1);
+      transition: all 0.2s;
+    }
+    .card-slot.filled {
+      border-style: solid;
+      background: rgba(255,255,255,0.2);
+    }
+    .card-slot:hover {
+      background: rgba(255,255,255,0.2);
+    }
+    
+    .card-picker {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.9);
+      z-index: 1000;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .card-picker.active { display: block; }
+    .card-picker h3 {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 5px;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .card-btn {
+      aspect-ratio: 2/3;
+      border: none;
+      border-radius: 3px;
+      font-size: 12px;
+      cursor: pointer;
+      background: #fff;
+      color: #000;
+    }
+    .card-btn.red { color: #c00; }
+    .card-picker-close {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    
+    .position-selector {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .position-btn {
+      flex: 1;
+      min-width: 60px;
+      padding: 8px;
+      border: 2px solid rgba(255,255,255,0.3);
+      background: transparent;
+      color: #fff;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .position-btn.active {
+      background: rgba(255,255,255,0.3);
+      border-color: #fff;
+    }
+    
+    .action-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .action-btn {
+      padding: 12px;
+      border: 2px solid rgba(255,255,255,0.3);
+      background: transparent;
+      color: #fff;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .action-btn.active {
+      background: rgba(255,255,255,0.3);
+      border-color: #fff;
+    }
+    
+    .result-section {
+      background: rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 15px;
+    }
+    .result-title {
+      font-size: 16px;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+    }
+    .result-item:last-child { border-bottom: none; }
+    .result-label { opacity: 0.8; }
+    .result-value { font-weight: bold; }
+    .result-value.good { color: #4ade80; }
+    .result-value.warning { color: #fbbf24; }
+    .result-value.bad { color: #f87171; }
+    
+    .action-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .big-btn {
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .big-btn:active { transform: scale(0.98); }
+    .btn-calculate {
+      background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+      color: #000;
+    }
+    .btn-reset {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    
+    .quick-start {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    .quick-start h3 {
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .quick-start p {
+      font-size: 12px;
+      opacity: 0.8;
+      line-height: 1.6;
+    }
+    
+    .history-section {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 15px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .history-item {
+      padding: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🃏 扑克助手</h1>
+    <p>天才 GK 专用 | 快速决策工具</p>
+  </div>
+  
+  <div class="quick-start">
+    <h3>📖 使用说明</h3>
+    <p>1. 点击卡牌选择你的手牌<br>
+       2. 选择公共牌（翻牌/转牌/河牌）<br>
+       3. 选择你的位置和对手行动<br>
+       4. 点击"计算建议"获得决策</p>
+  </div>
+  
+  <div class="card-section">
+    <div class="section-title">🎴 你的手牌</div>
+    <div class="card-row">
+      <div class="card-slot" id="hand1" onclick="openCardPicker('hand1')">+</div>
+      <div class="card-slot" id="hand2" onclick="openCardPicker('hand2')">+</div>
+    </div>
+  </div>
+  
+  <div class="card-section">
+    <div class="section-title">🎴 公共牌</div>
+    <div class="card-row">
+      <div class="card-slot" id="board1" onclick="openCardPicker('board1')">+</div>
+      <div class="card-slot" id="board2" onclick="openCardPicker('board2')">+</div>
+      <div class="card-slot" id="board3" onclick="openCardPicker('board3')">+</div>
+      <div class="card-slot" id="board4" onclick="openCardPicker('board4')">+</div>
+      <div class="card-slot" id="board5" onclick="openCardPicker('board5')">+</div>
+    </div>
+  </div>
+  
+  <div class="card-section">
+    <div class="section-title">📍 你的位置</div>
+    <div class="position-selector">
+      <button class="position-btn" onclick="selectPosition('early')">前位</button>
+      <button class="position-btn" onclick="selectPosition('middle')">中位</button>
+      <button class="position-btn active" onclick="selectPosition('late')">后位</button>
+      <button class="position-btn" onclick="selectPosition('blind')">盲注</button>
+    </div>
+  </div>
+  
+  <div class="card-section">
+    <div class="section-title">🎯 对手行动</div>
+    <div class="action-selector">
+      <button class="action-btn" onclick="selectAction('check')">过牌</button>
+      <button class="action-btn active" onclick="selectAction('bet')">下注</button>
+      <button class="action-btn" onclick="selectAction('raise')">加注</button>
+      <button class="action-btn" onclick="selectAction('allin')">全下</button>
+    </div>
+  </div>
+  
+  <div class="result-section" id="result" style="display:none;">
+    <div class="result-title">📊 分析结果</div>
+    <div class="result-item">
+      <span class="result-label">牌力</span>
+      <span class="result-value" id="result-strength">-</span>
+    </div>
+    <div class="result-item">
+      <span class="result-label">胜率</span>
+      <span class="result-value" id="result-equity">-</span>
+    </div>
+    <div class="result-item">
+      <span class="result-label">建议</span>
+      <span class="result-value good" id="result-action">-</span>
+    </div>
+    <div class="result-item">
+      <span class="result-label">下注尺度</span>
+      <span class="result-value" id="result-size">-</span>
+    </div>
+  </div>
+  
+  <div class="action-buttons">
+    <button class="big-btn btn-calculate" onclick="calculate()">🔢 计算建议</button>
+    <button class="big-btn btn-reset" onclick="reset()">🔄 重置</button>
+  </div>
+  
+  <div class="history-section" id="history" style="display:none; margin-top:15px;">
+    <div class="section-title">📜 历史记录</div>
+    <div id="history-list"></div>
+  </div>
+  
+  <!-- 选牌器 -->
+  <div class="card-picker" id="cardPicker">
+    <button class="card-picker-close" onclick="closeCardPicker()">✕ 关闭</button>
+    <h3 id="picker-title">选择卡牌</h3>
+    <div class="card-grid" id="cardGrid"></div>
+  </div>
+  
+  <script>
+    const SUITS = ['♠', '♥', '♦', '♣'];
+    const RANKS = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+    
+    let selectedSlot = null;
+    let hand = [null, null];
+    let board = [null, null, null, null, null];
+    let position = 'late';
+    let action = 'bet';
+    let history = [];
+    
+    // 初始化牌选择器
+    function initCardPicker() {
+      const grid = document.getElementById('cardGrid');
+      grid.innerHTML = '';
+      
+      RANKS.forEach(rank => {
+        SUITS.forEach(suit => {
+          const btn = document.createElement('button');
+          btn.className = `card-btn ${suit === '♥' || suit === '♦' ? 'red' : ''}`;
+          btn.textContent = rank + suit;
+          btn.onclick = () => selectCard(rank + suit);
+          grid.appendChild(btn);
+        });
+      });
+    }
+    
+    function openCardPicker(slotId) {
+      selectedSlot = slotId;
+      document.getElementById('picker-title').textContent = `选择卡牌 (${slotId})`;
+      document.getElementById('cardPicker').classList.add('active');
+    }
+    
+    function closeCardPicker() {
+      document.getElementById('cardPicker').classList.remove('active');
+      selectedSlot = null;
+    }
+    
+    function selectCard(card) {
+      if (!selectedSlot) return;
+      
+      // 检查是否已选
+      const allCards = [...hand, ...board].filter(c => c);
+      if (allCards.includes(card)) {
+        alert('这张牌已经选过了！');
+        return;
+      }
+      
+      if (selectedSlot.startsWith('hand')) {
+        const idx = parseInt(selectedSlot.replace('hand', '')) - 1;
+        hand[idx] = card;
+        document.getElementById(selectedSlot).textContent = card;
+        document.getElementById(selectedSlot).classList.add('filled');
+      } else {
+        const idx = parseInt(selectedSlot.replace('board', '')) - 1;
+        board[idx] = card;
+        document.getElementById(selectedSlot).textContent = card;
+        document.getElementById(selectedSlot).classList.add('filled');
+      }
+      
+      closeCardPicker();
+    }
+    
+    function selectPosition(pos) {
+      position = pos;
+      document.querySelectorAll('.position-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+    }
+    
+    function selectAction(act) {
+      action = act;
+      document.querySelectorAll('.action-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+    }
+    
+    function calculate() {
+      if (!hand[0] || !hand[1]) {
+        alert('请先选择手牌！');
+        return;
+      }
+      
+      const result = analyzeHand();
+      
+      document.getElementById('result-strength').textContent = result.strength;
+      document.getElementById('result-equity').textContent = result.equity;
+      document.getElementById('result-action').textContent = result.action;
+      document.getElementById('result-size').textContent = result.size;
+      
+      // 颜色编码
+      const actionEl = document.getElementById('result-action');
+      actionEl.className = 'result-value ' + (result.action.includes('加注') || result.action.includes('跟注') ? 'good' : result.action.includes('弃牌') ? 'bad' : 'warning');
+      
+      document.getElementById('result').style.display = 'block';
+      
+      // 添加到历史
+      addToHistory(result);
+    }
+    
+    function analyzeHand() {
+      const handRank = evaluateHand();
+      const boardCount = board.filter(c => c).length;
+      
+      // 基础胜率
+      let equity = handRank.equity;
+      
+      // 位置修正
+      if (position === 'late') equity += 5;
+      if (position === 'early') equity -= 5;
+      
+      // 对手行动修正
+      if (action === 'check') equity += 5;
+      if (action === 'allin') equity -= 10;
+      
+      // 建议决策
+      let actionRec, sizeRec;
+      if (equity >= 65) {
+        actionRec = '加注/全下';
+        sizeRec = '2.5-3x 池';
+      } else if (equity >= 50) {
+        actionRec = '跟注/加注';
+        sizeRec = '1-2x 池';
+      } else if (equity >= 40) {
+        actionRec = '跟注';
+        sizeRec = '跟注当前';
+      } else if (equity >= 30 && boardCount < 3) {
+        actionRec = '跟注看翻牌';
+        sizeRec = '小跟注';
+      } else {
+        actionRec = '弃牌';
+        sizeRec = '-';
+      }
+      
+      return {
+        strength: handRank.name,
+        equity: equity + '%',
+        action: actionRec,
+        size: sizeRec
+      };
+    }
+    
+    function evaluateHand() {
+      const h1 = hand[0], h2 = hand[1];
+      if (!h1 || !h2) return { name: '未选择', equity: 0 };
+      
+      const r1 = h1[0], r2 = h2[0];
+      const s1 = h1[1], s2 = h2[1];
+      
+      // 对子
+      if (r1 === r2) {
+        if (r1 === 'A') return { name: 'AA (超对)', equity: 85 };
+        if (r1 === 'K') return { name: 'KK (超对)', equity: 82 };
+        if (r1 === 'Q') return { name: 'QQ (强对)', equity: 78 };
+        if (r1 === 'J') return { name: 'JJ (中对)', equity: 72 };
+        if (r1 === 'T') return { name: 'TT (中对)', equity: 68 };
+        return { name: `${r1}${r2} (小对)`, equity: 60 };
+      }
+      
+      // 同色
+      const suited = s1 === s2;
+      const suitedBonus = suited ? 3 : 0;
+      
+      // 高牌
+      const highCards = ['A', 'K', 'Q', 'J', 'T'];
+      const isHigh = highCards.includes(r1) && highCards.includes(r2);
+      
+      if (r1 === 'A' && r2 === 'K') return { name: `AK${suited ? 's (强牌)' : 'o (好牌)'}`, equity: 65 + suitedBonus };
+      if (r1 === 'A' && r2 === 'Q') return { name: `AQ${suited ? 's (好牌)' : 'o (中等)'}`, equity: 60 + suitedBonus };
+      if (r1 === 'A' && r2 === 'J') return { name: `AJ${suited ? 's (中等)' : 'o (一般)'}`, equity: 55 + suitedBonus };
+      if (r1 === 'K' && r2 === 'Q') return { name: `KQ${suited ? 's (中等)' : 'o (一般)'}`, equity: 52 + suitedBonus };
+      
+      if (isHigh) return { name: '高牌', equity: 50 + suitedBonus };
+      if (suited) return { name: '同色牌', equity: 45 };
+      
+      return { name: '普通牌', equity: 35 };
+    }
+    
+    function addToHistory(result) {
+      history.unshift({
+        time: new Date().toLocaleTimeString(),
+        hand: hand.join(' '),
+        board: board.filter(c => c).join(' '),
+        result: result
+      });
+      
+      if (history.length > 10) history.pop();
+      
+      const list = document.getElementById('history-list');
+      list.innerHTML = history.map(h => 
+        `<div class="history-item">
+          <strong>${h.time}</strong> ${h.hand} → ${h.result.action}
+        </div>`
+      ).join('');
+      
+      document.getElementById('history').style.display = 'block';
+    }
+    
+    function reset() {
+      hand = [null, null];
+      board = [null, null, null, null, null];
+      position = 'late';
+      action = 'bet';
+      
+      document.querySelectorAll('.card-slot').forEach(slot => {
+        slot.textContent = '+';
+        slot.classList.remove('filled');
+      });
+      
+      document.getElementById('result').style.display = 'none';
+      document.getElementById('history').style.display = 'none';
+      
+      document.querySelectorAll('.position-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.action-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelector('.position-btn[onclick*="late"]').classList.add('active');
+      document.querySelector('.action-btn[onclick*="bet"]').classList.add('active');
+    }
+    
+    // 初始化
+    initCardPicker();
+  </script>
+</body>
+</html>
